@@ -1,89 +1,252 @@
-# PromptCraft-Robotics
+# 🤖 PromptCraft Robotics — Bản Việt hóa
 
-The PromptCraft-Robotics repository serves as a community for people to test and share interesting prompting examples for large language models (LLMs) within the robotics domain. We also provide a sample [robotics simulator](https://github.com/microsoft/PromptCraft-Robotics/tree/main/chatgpt_airsim) (built on Microsoft AirSim) with ChatGPT integration for users to get started.
+<p align="center">
+  <strong>Thực hành Prompt Engineering cho Robotics với mô hình ngôn ngữ lớn (LLM), AirSim và ChatGPT</strong>
+</p>
 
-We currently focus on OpenAI's [ChatGPT](https://openai.com/blog/chatgpt/), but we also welcome examples from other LLMs (for example open-sourced models or others with API access such as [GPT-3](https://openai.com/api/) and Codex).
+<p align="center">
+  <img alt="Python" src="https://img.shields.io/badge/Python-Robotics-blue?logo=python&logoColor=white">
+  <img alt="AirSim" src="https://img.shields.io/badge/AirSim-Simulation-0078D4?logo=microsoft&logoColor=white">
+  <img alt="LLM" src="https://img.shields.io/badge/LLM-Prompt%20Engineering-6f42c1">
+  <img alt="Ngôn ngữ" src="https://img.shields.io/badge/Ng%C3%B4n%20ng%E1%BB%AF-Ti%E1%BA%BFng%20Vi%E1%BB%87t-red">
+  <img alt="License" src="https://img.shields.io/badge/License-MIT-green">
+</p>
 
-Users can contribute to this repository by submitting interesting prompt examples to the [Discussions](https://github.com/microsoft/PromptCraft-Robotics/discussions) section of this repository. A prompt can be submitted within different robotics categories such as [Manipulation](https://github.com/microsoft/PromptCraft-Robotics/discussions/categories/llm-manipulation), [Home Robotics](https://github.com/microsoft/PromptCraft-Robotics/discussions/categories/llm-home-robots), [Physical Reasoning](https://github.com/microsoft/PromptCraft-Robotics/discussions/categories/llm-physical-reasoning), among many others.
-Once submitted, the prompt will be reviewed by the community (upvote your favorites!) and added to the repository by a team of admins if it is deemed interesting and useful.
-We encourage users to submit prompts that are interesting, fun, or useful. We also encourage users to submit prompts that are not necessarily "correct" or "optimal" but are interesting nonetheless.
+> **Nguồn gốc:** repository này là bản fork và Việt hóa từ dự án mã nguồn mở [`microsoft/PromptCraft-Robotics`](https://github.com/microsoft/PromptCraft-Robotics). Bản Việt hóa nhằm phục vụ học tập, nghiên cứu và thử nghiệm LLM trong robotics; không phải sản phẩm chính thức của Microsoft và không hàm ý Microsoft tài trợ hay chứng thực cho bản sửa đổi này.
 
-We encourage prompt submissions formatted as markdown, so that they can be easily transferred to the main repository. Please specify which LLM you used, and if possible provide other visuals of the model in action such as videos and pictures.
+## 📚 Mục lục
 
-## Paper, videos and citations
+- [PromptCraft Robotics là gì?](#-promptcraft-robotics-là-gì)
+- [Bản chất và nguyên lý](#-bản-chất-và-nguyên-lý)
+- [Kiến trúc tổng quát](#-kiến-trúc-tổng-quát)
+- [Danh mục ví dụ](#-danh-mục-ví-dụ)
+- [ChatGPT + AirSim](#-chatgpt--airsim)
+- [Cách bắt đầu](#-cách-bắt-đầu)
+- [Thiết kế prompt an toàn cho robot](#-thiết-kế-prompt-an-toàn-cho-robot)
+- [Bài báo, video và trích dẫn](#-bài-báo-video-và-trích-dẫn)
+- [Đóng góp](#-đóng-góp)
+- [Giấy phép và ghi công](#-giấy-phép-và-ghi-công)
 
-Blog post: <a href="https://aka.ms/ChatGPT-Robotics" target="_blank">aka.ms/ChatGPT-Robotics</a>
+## 🧠 PromptCraft Robotics là gì?
 
-Paper: <a href="https://www.microsoft.com/en-us/research/uploads/prod/2023/02/ChatGPT___Robotics.pdf" target="_blank">ChatGPT for Robotics: Design Principles and Model Abilities
+**PromptCraft Robotics** là một kho ví dụ và môi trường thử nghiệm để nghiên cứu cách **mô hình ngôn ngữ lớn (LLM)** có thể nhận yêu cầu bằng ngôn ngữ tự nhiên, suy luận về nhiệm vụ robotics và sinh ra chuỗi lệnh hoặc mã điều khiển tương ứng.
 
-Video: <a href="https://youtu.be/NYd0QcZcS6Q" target="_blank">https://youtu.be/NYd0QcZcS6Q</a>
+Dự án gốc tập trung vào ChatGPT và cung cấp một môi trường mô phỏng dựa trên **Microsoft AirSim**, trong đó LLM không điều khiển trực tiếp phần cứng ở mức thấp mà được cấp một tập **hàm kỹ năng cấp cao** như cất cánh, hạ cánh, đọc vị trí, bay tới tọa độ hoặc đi theo quỹ đạo.
 
-If you use this repository in your research, please cite the following paper:
+Điểm quan trọng của dự án không nằm ở việc “LLM tự lái robot”, mà ở lớp trung gian biến:
 
+```text
+Ý định của con người
+        ↓
+Ngôn ngữ tự nhiên
+        ↓
+Prompt + ngữ cảnh + ràng buộc
+        ↓
+LLM lập kế hoạch / sinh mã
+        ↓
+Tập hàm robotics được cho phép
+        ↓
+Wrapper / API mô phỏng
+        ↓
+Robot trong AirSim
 ```
+
+## ⚙️ Bản chất và nguyên lý
+
+LLM được sử dụng như một **bộ lập kế hoạch ngôn ngữ (language planner)**. Thay vì yêu cầu mô hình biết toàn bộ API AirSim, prompt cung cấp một “từ vựng hành động” giới hạn, ví dụ:
+
+```python
+aw.takeoff()
+aw.land()
+aw.get_drone_position()
+aw.fly_to([x, y, z])
+aw.fly_path(points)
+aw.set_yaw(yaw)
+aw.get_yaw()
+aw.get_position(object_name)
+```
+
+Khi người dùng nói “bay lên cao thêm 10 mét”, mô hình phải ánh xạ ý định đó thành mã Python chỉ sử dụng các hàm được cho phép. Cách thiết kế này giúp giảm không gian hành động và làm cho kết quả dễ kiểm tra hơn so với việc để LLM tự do gọi toàn bộ API robotics.
+
+### Chu trình xử lý
+
+1. Người dùng nhập yêu cầu bằng ngôn ngữ tự nhiên.
+2. `system prompt` quy định vai trò, phạm vi và các hàm được phép.
+3. `task prompt` mô tả chi tiết API cấp cao, vật thể trong môi trường và quy ước trục tọa độ.
+4. LLM sinh mã Python trong khối Markdown.
+5. Chương trình tách đoạn mã Python từ phản hồi.
+6. Mã được thực thi thông qua `AirSimWrapper`.
+7. AirSim mô phỏng chuyển động của drone.
+
+> ⚠️ **Lưu ý an toàn:** mẫu gốc có cơ chế tự động `exec()` đoạn mã do LLM sinh ra. Đây là cách tiếp cận phù hợp cho sandbox nghiên cứu nhưng **không nên áp dụng trực tiếp lên robot thật hoặc môi trường sản xuất** nếu chưa có lớp xác thực lệnh, giới hạn không gian, kiểm tra va chạm, nút dừng khẩn cấp và cơ chế human-in-the-loop.
+
+## 🏗️ Kiến trúc tổng quát
+
+```text
+┌──────────────────────────────┐
+│ Người dùng                   │
+│ "Kiểm tra turbine số 1"     │
+└──────────────┬───────────────┘
+               │ tiếng Việt / ngôn ngữ tự nhiên
+               ▼
+┌──────────────────────────────┐
+│ Prompt Layer                 │
+│ - System prompt              │
+│ - API kỹ năng cấp cao        │
+│ - Quy tắc làm rõ             │
+│ - Danh sách vật thể          │
+└──────────────┬───────────────┘
+               ▼
+┌──────────────────────────────┐
+│ LLM                          │
+│ - hiểu ý định                │
+│ - lập kế hoạch               │
+│ - sinh mã Python             │
+└──────────────┬───────────────┘
+               ▼
+┌──────────────────────────────┐
+│ chatgpt_airsim.py            │
+│ - quản lý hội thoại          │
+│ - tách code block            │
+│ - thực thi lệnh              │
+└──────────────┬───────────────┘
+               ▼
+┌──────────────────────────────┐
+│ AirSimWrapper                │
+│ Hàm robotics cấp cao         │
+└──────────────┬───────────────┘
+               ▼
+┌──────────────────────────────┐
+│ Microsoft AirSim             │
+│ Drone + môi trường mô phỏng  │
+└──────────────────────────────┘
+```
+
+## 🧪 Danh mục ví dụ
+
+### 🧍 Embodied Agent — tác tử hiện thân
+
+- [Habitat: điều hướng tới vật thể theo vòng kín — ví dụ 1](examples/embodied_agents/visual_language_navigation_1.md)
+- [Habitat: điều hướng tới vật thể theo vòng kín — ví dụ 2](examples/embodied_agents/visual_language_navigation_2.md)
+- [AirSim: điều hướng tới vật thể bằng RGB-D](examples/embodied_agents/airsim_objectnavigation.md)
+
+### 🚁 Aerial Robotics — robot bay
+
+- [Robot thật: triển khai trên drone Tello](examples/aerial_robotics/tello_example.md) · [Video](https://youtu.be/i5wZJFb4dyA)
+- [AirSim: kiểm tra turbine gió](examples/aerial_robotics/airsim_turbine_inspection.md) · [Video](https://youtu.be/38lA3U2J43w)
+- [AirSim: kiểm tra tấm pin mặt trời](examples/aerial_robotics/airsim_solarpanel_inspection.md)
+- [AirSim: tránh vật cản](examples/aerial_robotics/airsim_obstacleavoidance.md) · [Video](https://youtu.be/Vn6NapLlHPE)
+
+### 🦾 Manipulation — thao tác robot
+
+- [Robot thật: gắp, xếp chồng và tạo logo MSFT](examples/manipulation/pick_stack_msft_logo.md) · [Video](https://youtu.be/wLOChUtdqoA)
+- [Các bài toán thao tác robot](examples/manipulation/manipulation_zeroshot.md)
+
+### 🧭 Spatial-temporal reasoning — suy luận không gian–thời gian
+
+- [Visual servoing với bóng rổ](examples/spatial_temporal_reasoning/visual_servoing_basketball.md)
+
+## 🚁 ChatGPT + AirSim
+
+Thư mục [`chatgpt_airsim/`](chatgpt_airsim/) chứa giao diện mẫu kết nối mô hình ngôn ngữ với drone trong AirSim.
+
+Các thành phần chính:
+
+| Thành phần | Vai trò |
+|---|---|
+| `chatgpt_airsim.py` | Điều phối hội thoại, gọi LLM, tách mã và gửi lệnh sang AirSim |
+| `airsim_wrapper.py` | Bọc API AirSim thành các hàm robotics cấp cao |
+| `prompts/airsim_basic.txt` | Mô tả kỹ năng, vật thể, quy ước tọa độ và quy tắc hỏi lại |
+| `system_prompts/airsim_basic.txt` | Giới hạn vai trò và hành vi của LLM |
+| `settings.json` | Cấu hình AirSim |
+| `environment.yml` | Môi trường Python/Conda |
+
+👉 Xem hướng dẫn chi tiết tại [`chatgpt_airsim/README.md`](chatgpt_airsim/README.md).
+
+## 🚀 Cách bắt đầu
+
+```bash
+git clone https://github.com/Base27-CVNSS/PromptCraft-Robotics.git
+cd PromptCraft-Robotics/chatgpt_airsim
+conda env create -f environment.yml
+conda activate chatgpt
+pip install airsim
+```
+
+Sau đó cấu hình khóa API theo hướng dẫn trong tài liệu AirSim của repository và chạy môi trường mô phỏng trước khi khởi động:
+
+```bash
+python chatgpt_airsim.py
+```
+
+> ℹ️ Mã nguồn gốc được xây dựng với phiên bản OpenAI Python SDK/API tại thời điểm dự án được công bố. Nếu sử dụng SDK hiện hành, bạn có thể cần điều chỉnh phần gọi API nhưng nên giữ nguyên kiến trúc `prompt → LLM → code → wrapper → simulator` để dễ đối chiếu với nghiên cứu gốc.
+
+## 🛡️ Thiết kế prompt an toàn cho robot
+
+Khi chuyển từ mô phỏng sang robot thật, nên bổ sung tối thiểu:
+
+- **Allowlist hành động:** chỉ cho phép gọi các hàm đã đăng ký.
+- **Schema/AST validation:** phân tích mã trước khi thực thi thay vì chạy chuỗi tùy ý.
+- **Geofence:** giới hạn vùng không gian robot được phép hoạt động.
+- **Collision check:** kiểm tra quỹ đạo và khoảng cách an toàn.
+- **Rate/velocity limit:** giới hạn tốc độ, gia tốc và tần suất lệnh.
+- **Human-in-the-loop:** yêu cầu con người duyệt các hành động có rủi ro cao.
+- **Emergency stop:** cơ chế dừng khẩn cấp độc lập với LLM.
+- **Telemetry logging:** lưu prompt, phản hồi, lệnh và trạng thái robot để truy vết.
+
+## 📄 Bài báo, video và trích dẫn
+
+- **Bài viết:** [ChatGPT for Robotics](https://aka.ms/ChatGPT-Robotics)
+- **Bài báo:** [ChatGPT for Robotics: Design Principles and Model Abilities](https://www.microsoft.com/en-us/research/uploads/prod/2023/02/ChatGPT___Robotics.pdf)
+- **Video:** [ChatGPT for Robotics demo](https://youtu.be/NYd0QcZcS6Q)
+
+Nếu sử dụng dự án trong nghiên cứu, hãy trích dẫn công trình gốc:
+
+```bibtex
 @techreport{vemprala2023chatgpt,
-author = {Vemprala, Sai and Bonatti, Rogerio and Bucker, Arthur and Kapoor, Ashish},
-title = {ChatGPT for Robotics: Design Principles and Model Abilities},
-institution = {Microsoft},
-year = {2023},
-month = {February},
-url = {https://www.microsoft.com/en-us/research/publication/chatgpt-for-robotics-design-principles-and-model-abilities/},
-number = {MSR-TR-2023-8},
+  author      = {Vemprala, Sai and Bonatti, Rogerio and Bucker, Arthur and Kapoor, Ashish},
+  title       = {ChatGPT for Robotics: Design Principles and Model Abilities},
+  institution = {Microsoft},
+  year        = {2023},
+  month       = {February},
+  url         = {https://www.microsoft.com/en-us/research/publication/chatgpt-for-robotics-design-principles-and-model-abilities/},
+  number      = {MSR-TR-2023-8}
 }
 ```
 
-## ChatGPT Prompting Guides & Examples
+## 🤝 Đóng góp
 
-The list below contains links to the different robotics categories and their corresponding prompt examples. We welcome contributions to this repository to add more robotics categories and examples. Please submit prompt examples to the [Discussions](https://github.com/microsoft/PromptCraft-Robotics/discussions) page, or submit a pull request with your category and examples.
+Bản Việt hóa hoan nghênh các đóng góp như:
 
-* Embodied agent 
-  * [ChatGPT - Habitat, closed loop object navigation 1](examples/embodied_agents/visual_language_navigation_1.md)
-  * [ChatGPT - Habitat, closed loop object navigation 2](examples/embodied_agents/visual_language_navigation_2.md)
-  * [ChatGPT - AirSim, object navigation using RGBD](examples/embodied_agents/airsim_objectnavigation.md)
-* Aerial robotics
-  * [ChatGPT - Real robot: Tello deployment](examples/aerial_robotics/tello_example.md) | [Video Link](https://youtu.be/i5wZJFb4dyA)
-  * [ChatGPT - AirSim turbine Inspection](examples/aerial_robotics/airsim_turbine_inspection.md) | [Video Link](https://youtu.be/38lA3U2J43w)
-  * [ChatGPT - AirSim solar panel Inspection](examples/aerial_robotics/airsim_solarpanel_inspection.md)
-  * [ChatGPT - AirSim obstacle avoidance](examples/aerial_robotics/airsim_obstacleavoidance.md) | [Video Link](https://youtu.be/Vn6NapLlHPE)
-* Manipulation
-  * [ChatGPT - Real robot: Picking, stacking, and building the MSFT logo](examples/manipulation/pick_stack_msft_logo.md) | [Video Link](https://youtu.be/wLOChUtdqoA)
-  * [ChatGPT - Manipulation tasks](examples/manipulation/manipulation_zeroshot.md)
-* Spatial-temporal reasoning
-  * [ChatGPT - Visual servoing with basketball](examples/spatial_temporal_reasoning/visual_servoing_basketball.md)
+- bổ sung prompt robotics bằng tiếng Việt;
+- sửa thuật ngữ kỹ thuật hoặc tài liệu;
+- thêm ví dụ AirSim/robotics;
+- bổ sung lớp kiểm tra an toàn trước khi thực thi mã;
+- thử nghiệm với các LLM khác trong khi vẫn giữ giao diện kỹ năng rõ ràng;
+- cải thiện khả năng tái lập thí nghiệm.
 
+Khi đóng góp, nên ghi rõ:
 
-## ChatGPT + Robotics Simulator
+1. LLM/mô hình đã sử dụng;
+2. prompt đầy đủ;
+3. môi trường mô phỏng hoặc robot;
+4. kết quả mong đợi và kết quả thực tế;
+5. ảnh/video nếu có;
+6. các giới hạn hoặc tình huống thất bại quan sát được.
 
-We provice a sample [AirSim](https://github.com/microsoft/AirSim) environment for users to test their ChatGPT prompts. The environment is a binary containing a sample inspection environment with assets such as wind turbines, electric towers, solar panels etc. The environment comes with a drone and interfaces with ChatGPT such that users can easily send commands in natural language. [[Simulator Link]](chatgpt_airsim/README.md)
+## ⚖️ Giấy phép và ghi công
 
-We welcome contributions to this repository to add more robotics simulators and environments. Please submit a pull request with your simulator and environment.
+Dự án gốc được phát hành theo **MIT License**. Tệp [`LICENSE`](LICENSE) được giữ nguyên để bảo toàn thông tin pháp lý và bản quyền của upstream.
 
-## Related resources
+Bản Việt hóa:
 
-Beyond the prompt examples here, we leave useful and related links to the use of large language models below:
+- giữ nguyên lịch sử và nguồn gốc từ `microsoft/PromptCraft-Robotics`;
+- không tuyên bố sở hữu các nhãn hiệu, logo hoặc tài sản của Microsoft;
+- các nhãn hiệu của Microsoft và bên thứ ba tiếp tục tuân theo chính sách của chủ sở hữu tương ứng.
 
-* [Read about the OpenAI APIs](https://openai.com/api/)
-* [Azure OpenAI service](https://azure.microsoft.com/en-us/products/cognitive-services/openai-service)
-* [OPT language model](https://huggingface.co/docs/transformers/model_doc/opt)
+---
 
-## Contributing
-
-This project welcomes contributions and suggestions.  Most contributions require you to agree to a
-Contributor License Agreement (CLA) declaring that you have the right to, and actually do, grant us
-the rights to use your contribution. For details, visit https://cla.opensource.microsoft.com.
-
-When you submit a pull request, a CLA bot will automatically determine whether you need to provide
-a CLA and decorate the PR appropriately (e.g., status check, comment). Simply follow the instructions
-provided by the bot. You will only need to do this once across all repos using our CLA.
-
-This project has adopted the [Microsoft Open Source Code of Conduct](https://opensource.microsoft.com/codeofconduct/).
-For more information see the [Code of Conduct FAQ](https://opensource.microsoft.com/codeofconduct/faq/) or
-contact [opencode@microsoft.com](mailto:opencode@microsoft.com) with any additional questions or comments.
-
-## Trademarks
-
-This project may contain trademarks or logos for projects, products, or services. Authorized use of Microsoft 
-trademarks or logos is subject to and must follow 
-[Microsoft's Trademark & Brand Guidelines](https://www.microsoft.com/en-us/legal/intellectualproperty/trademarks/usage/general).
-Use of Microsoft trademarks or logos in modified versions of this project must not cause confusion or imply Microsoft sponsorship.
-Any use of third-party trademarks or logos are subject to those third-party's policies.
+<p align="center">
+  <strong>Prompt tốt không biến LLM thành bộ điều khiển an toàn.</strong><br>
+  Giá trị của PromptCraft Robotics nằm ở việc biến ý định ngôn ngữ thành hành động robotics có cấu trúc, có thể kiểm tra và từng bước đưa vào một kiến trúc an toàn hơn.
+</p>

@@ -1,32 +1,145 @@
-# ChatGPT-AirSim Interface
+# 🚁 Giao diện ChatGPT ↔ AirSim
 
-[![Demonstration video](https://user-images.githubusercontent.com/2274262/220220258-db492b6b-2a69-48ef-94a2-208c783f0b8a.png)](https://www.youtube.com/watch?v=iE5tZ6_ZYE8)
+[![Video minh họa](https://user-images.githubusercontent.com/2274262/220220258-db492b6b-2a69-48ef-94a2-208c783f0b8a.png)](https://www.youtube.com/watch?v=iE5tZ6_ZYE8)
 
-These scripts allow users to interact with and command a drone inside a [Microsoft AirSim](https://github.com/microsoft/AirSim) simulation using ChatGPT. ChatGPT is given access to a high-level function library containing some primitives for navigation, environmental information etc. which in turn maps to several internal AirSim functions. This mapping is done through an AirSim wrapper, which can be seen in `airsim_wrapper.py`. An example of a carefully crafted prompt (which also contains the high level function details) can be seen in `prompts/airsim_basic.txt`. The core logic of the interface is in `chatgpt_airsim.py`.
+Thư mục này cung cấp giao diện mẫu cho phép người dùng **ra lệnh cho drone trong Microsoft AirSim bằng ngôn ngữ tự nhiên thông qua ChatGPT**.
 
-For details on how to use AirSim and its original API, please visit the [AirSim documentation](https://microsoft.github.io/AirSim/).
+LLM không cần truy cập trực tiếp toàn bộ API AirSim. Thay vào đó, nó được cấp một tập hàm robotics cấp cao như cất cánh, hạ cánh, đọc vị trí, bay tới tọa độ hoặc đi theo quỹ đạo. Các hàm này được ánh xạ sang AirSim thông qua lớp `AirSimWrapper` trong `airsim_wrapper.py`.
 
-## Getting started (Windows only - for now)
-- As a prerequisite, you need to create an OpenAI account that allows access to ChatGPT through the OpenAI API. You can do so by visiting https://platform.openai.com and signing up for an account.
-- Set up the conda environment  
+## 🧠 Luồng hoạt động
+
+```text
+Người dùng
+   ↓
+Yêu cầu tiếng Việt / ngôn ngữ tự nhiên
+   ↓
+System prompt + prompt mô tả kỹ năng
+   ↓
+LLM lập kế hoạch và sinh mã Python
+   ↓
+chatgpt_airsim.py
+   ↓
+AirSimWrapper
+   ↓
+Microsoft AirSim
+   ↓
+Drone mô phỏng
 ```
+
+## 🧩 Thành phần
+
+| Tệp | Vai trò |
+|---|---|
+| `chatgpt_airsim.py` | Điều phối hội thoại, gọi mô hình và chuyển lệnh sang AirSim |
+| `airsim_wrapper.py` | Bọc API AirSim thành các hàm điều khiển cấp cao |
+| `prompts/airsim_basic.txt` | Mô tả kỹ năng, vật thể, quy ước tọa độ và quy tắc hỏi lại |
+| `system_prompts/airsim_basic.txt` | Quy định vai trò và giới hạn của trợ lý |
+| `config.json` | Cấu hình kết nối mô hình |
+| `settings.json` | Cấu hình AirSim |
+| `environment.yml` | Môi trường Conda của dự án |
+
+## 🖥️ Cài đặt trên Windows
+
+### 1. Tạo môi trường Conda
+
+```bash
 conda env create -f environment.yml
 ```
-- Activate the environment and install the AirSim client.
-```
+
+### 2. Kích hoạt môi trường và cài AirSim client
+
+```bash
 conda activate chatgpt
 pip install airsim
 ```
-- Set up an API key by visiting https://platform.openai.com/account/api-keys. Copy the API key and paste it in the `OPENAI_API_KEY` field of `config.json`.
-- Download the AirSim zip file from [Releases](https://github.com/microsoft/PromptCraft-Robotics/releases), and unzip the package.
-- Copy `settings.json` to `C:\Users\<username>\Documents\AirSim\`.
-  
-## Running the interface
-- Run the AirSim simulation as `.\run.bat` from the sim folder.
-- Once simulation is up and running, run `python chatgpt_airsim.py` from this repo.
 
-The interface shows an `AirSim>` prompt when it is ready to take user questions/commands. The commands are passed to ChatGPT and once the response is received (please note that the response could take some time to show up depending on ChatGPT response time), the code blocks within the response are automatically extracted and run in AirSim. 
+### 3. Cấu hình dịch vụ mô hình
 
-We emphasize that this is meant to be a sample environment and interface aimed at getting started with ChatGPT and robotics applications inside a simulation sandbox. ChatGPT generated code could result in unexpected behavior or crashes, especially as the interface is written in a way that it executes the commands directly. That said, we do encourage users to test out the capabilities of the model, and to contribute new prompting techniques, additional wrapper functions, or any other enhancements to this interface.
+Cấu hình thông tin truy cập theo tệp `config.json` của dự án. Không đưa thông tin xác thực thật lên repository công khai; với môi trường sử dụng lâu dài nên chuyển thông tin bí mật sang biến môi trường hoặc secret manager.
 
-We encourage users to keep evaluating new methods of accessing the ChatGPT service such as the Azure OpenAI service as appropriate.
+### 4. Chuẩn bị AirSim
+
+Tải môi trường mô phỏng AirSim phù hợp, sau đó sao chép `settings.json` vào thư mục AirSim của người dùng Windows:
+
+```text
+C:\Users\<username>\Documents\AirSim\
+```
+
+## ▶️ Chạy giao diện
+
+Khởi động môi trường AirSim trước. Sau khi simulator sẵn sàng, tại thư mục `chatgpt_airsim` chạy:
+
+```bash
+python chatgpt_airsim.py
+```
+
+Khi sẵn sàng, chương trình hiển thị dấu nhắc:
+
+```text
+AirSim>
+```
+
+Ví dụ yêu cầu bằng tiếng Việt:
+
+```text
+AirSim> Cất cánh và bay lên cao thêm 10 đơn vị.
+```
+
+## 🗣️ Lệnh tiện ích
+
+| Lệnh | Chức năng |
+|---|---|
+| `!clear` | Xóa màn hình console |
+| `!quit` | Thoát chương trình |
+| `!exit` | Thoát chương trình |
+
+## 🧭 Quy ước trong prompt mẫu
+
+Prompt mẫu mô tả các vật thể bằng tên cố định như:
+
+```text
+turbine1, turbine2, solarpanels, car, crowd,
+tower1, tower2, tower3
+```
+
+Nếu yêu cầu mơ hồ, ví dụ “bay tới turbine” trong khi có nhiều turbine, trợ lý phải **hỏi lại** thay vì tự chọn một mục tiêu.
+
+Prompt cũng quy định cách diễn giải các hướng `X`, `Y`, `Z` để LLM ánh xạ câu lệnh ngôn ngữ tự nhiên sang tọa độ của wrapper.
+
+## 🛡️ Cảnh báo an toàn
+
+Mẫu nghiên cứu gốc có cơ chế thực thi trực tiếp phần mã do mô hình sinh ra để minh họa luồng `ngôn ngữ → mã → mô phỏng`. Cách tiếp cận này chỉ nên dùng trong **sandbox mô phỏng được kiểm soát**.
+
+Trước khi áp dụng lên robot thật, nên bổ sung:
+
+- danh sách hàm được phép gọi;
+- kiểm tra cú pháp và cấu trúc lệnh trước khi thực thi;
+- xác thực tham số;
+- giới hạn không gian, tốc độ và độ cao;
+- kiểm tra va chạm;
+- xác nhận của con người đối với tác vụ rủi ro;
+- cơ chế dừng khẩn cấp độc lập với LLM;
+- ghi log đầy đủ prompt, phản hồi và hành động.
+
+## 🔬 Mục tiêu nghiên cứu
+
+Giao diện này phù hợp để:
+
+- học Prompt Engineering cho robotics;
+- đánh giá khả năng suy luận không gian của LLM;
+- thử nghiệm ánh xạ ngôn ngữ tự nhiên thành primitive robotics;
+- quan sát tình huống LLM hiểu sai hoặc cần hỏi lại;
+- phát triển thêm wrapper, prompt và lớp kiểm soát an toàn.
+
+LLM trong kiến trúc này đóng vai trò **lập kế hoạch và sinh hành động cấp cao**, không thay thế bộ điều khiển thời gian thực hoặc các hệ thống an toàn của robot.
+
+## 📚 Tài liệu tham khảo
+
+- [Microsoft AirSim](https://github.com/microsoft/AirSim)
+- [Tài liệu AirSim](https://microsoft.github.io/AirSim/)
+- [PromptCraft-Robotics gốc](https://github.com/microsoft/PromptCraft-Robotics)
+- [ChatGPT for Robotics](https://aka.ms/ChatGPT-Robotics)
+
+---
+
+> **Bản Việt hóa giữ nguyên logic kỹ thuật của mẫu gốc, đồng thời bổ sung giải thích về kiến trúc, luồng dữ liệu và các nguyên tắc an toàn khi kết nối LLM với robotics.**
